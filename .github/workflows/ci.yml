@@ -1,0 +1,92 @@
+name: CI
+on:
+  pull_request:
+    branches: [dev, rc, main]
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  branch-order:
+    if: github.base_ref == 'main'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Only rc may be merged into main
+        env:
+          HEAD: ${{ github.head_ref }}
+          SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: test "$HEAD" = rc && test "$SAME_REPO" = true
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+  database-and-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: promptbuilder
+          MARIADB_USER: promptbuilder
+          MARIADB_PASSWORD: promptbuilder
+          MARIADB_ROOT_PASSWORD: root
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 3s --health-timeout 5s --health-retries 30
+    env:
+      DATABASE_URL: mysql://promptbuilder:promptbuilder@127.0.0.1:3307/promptbuilder
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - name: Create the test database
+        run: docker exec -i ${{ job.services.db.id }} mariadb -uroot -proot < docker/init.sql
+      - run: npm run test:api
+      - run: npm run build
+      - run: npm run build:demo
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: promptbuilder
+          MARIADB_USER: promptbuilder
+          MARIADB_PASSWORD: promptbuilder
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 3s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t app .
+      - name: Start it with little memory and a folder owned by root
+        run: |
+          sudo mkdir -m 755 /tmp/uploads
+          docker run -d --name app --memory 128m --network host -v /tmp/uploads:/data/uploads \
+            -e DATABASE_URL=mysql://promptbuilder:promptbuilder@127.0.0.1:3307/promptbuilder \
+            -e APP_URL=http://127.0.0.1:8080 app
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8080/api/health
+          test "$(docker exec app stat -c %U /data/uploads)" = node
+          docker stop app
+          test "$(docker inspect app --format '{{.State.ExitCode}}')" = 0
+      - if: failure()
+        run: docker logs app

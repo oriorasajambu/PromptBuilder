@@ -1,0 +1,68 @@
+@import 'tailwindcss' source('..');
+
+/* Values come from the approved mockup: handoff/*-12-design-tokens.png */
+:root {
+  color-scheme: light;
+  --ground: #f3f1f7;
+  --panel: #ffffff;
+  --raised: #ebe7f2;
+  --divider: #d8d2e3;
+  --control: #7d7591;
+  --ink: #1d1928;
+  --muted: #5b546b;
+  --accent: #a8321f;
+  --on-accent: #ffffff;
+  --accent-tint: #fbe3dd;
+  --success: #1f6b4a;
+  --error: #a11a1a;
+}
+
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --ground: #17141f;
+  --panel: #211d2c;
+  --raised: #2d283b;
+  --divider: #3d374e;
+  --control: #837b98;
+  --ink: #f3f0f8;
+  --muted: #b3acc3;
+  --accent: #ff9a86;
+  --on-accent: #2a0f0a;
+  --accent-tint: #43282d;
+  --success: #8fd6b4;
+  --error: #ffb4ab;
+}
+
+@theme inline {
+  --color-ground: var(--ground);
+  --color-panel: var(--panel);
+  --color-raised: var(--raised);
+  --color-divider: var(--divider);
+  --color-control: var(--control);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-accent-tint: var(--accent-tint);
+  --color-success: var(--success);
+  --color-error: var(--error);
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --font-sans: 'Zen Kaku Gothic New', 'Segoe UI', sans-serif;
+  --font-mono: 'M PLUS 1 Code', Consolas, monospace;
+}
+
+@layer base {
+  body {
+    background: var(--ground);
+    color: var(--ink);
+  }
+  :focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+}

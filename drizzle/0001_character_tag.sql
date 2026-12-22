@@ -1,0 +1,1 @@
+ALTER TABLE `characters` ADD `tag` varchar(200) DEFAULT '' NOT NULL;

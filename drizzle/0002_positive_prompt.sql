@@ -1,0 +1,1 @@
+ALTER TABLE `saved_prompts` ADD `positive_prompt` mediumtext;
