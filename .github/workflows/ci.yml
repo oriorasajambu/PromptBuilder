@@ -60,3 +60,33 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: failure()
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      db:
+        image: mariadb:11.4
+        env:
+          MARIADB_DATABASE: promptbuilder
+          MARIADB_USER: promptbuilder
+          MARIADB_PASSWORD: promptbuilder
+          MARIADB_RANDOM_ROOT_PASSWORD: "1"
+        ports: ["3307:3306"]
+        options: >-
+          --health-cmd "healthcheck.sh --connect --innodb_initialized"
+          --health-interval 3s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t app .
+      - name: Start it with little memory and a folder owned by root
+        run: |
+          sudo mkdir -m 755 /tmp/uploads
+          docker run -d --name app --memory 128m --network host -v /tmp/uploads:/data/uploads \
+            -e DATABASE_URL=mysql://promptbuilder:promptbuilder@127.0.0.1:3307/promptbuilder \
+            -e APP_URL=http://127.0.0.1:8080 app
+          curl --retry 30 --retry-delay 2 --retry-all-errors -fsS http://127.0.0.1:8080/api/health
+          test "$(docker exec app stat -c %U /data/uploads)" = node
+          docker stop app
+          test "$(docker inspect app --format '{{.State.ExitCode}}')" = 0
+      - if: failure()
+        run: docker logs app

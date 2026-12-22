@@ -32,6 +32,7 @@ The tables and audit views are described in [`docs/database.md`](docs/database.m
 | `npm run typecheck` | Types |
 | `npm test` | Unit tests |
 | `npm run test:api` | API with MariaDB (needs `npm run db:up`). Uses and empties the database `promptbuilder_test` |
+| `npm run test:mail` | Real email through your SMTP provider to testmail.app (needs settings, see `.env.example`) |
 | `npm run test:e2e` | Browser tests (needs the database, `npm run build` and `npm run build:demo`; run `npx playwright install chromium` once) |
 
 ## Content
@@ -53,5 +54,7 @@ demo and the server behave the same.
 
 `dev` is for local work, `rc` is the demo on GitHub Pages, and `main` runs on blitz.cloud.
 Changes move `dev` → `rc` → `main` through pull requests with merge commits.
+
+To run it on blitz.cloud, follow [`docs/deploy.md`](docs/deploy.md) (in Indonesian).
 
 The approved design is in [`handoff`](handoff).

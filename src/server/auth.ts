@@ -152,8 +152,25 @@ export async function useLink(tx: Tx, id: number) {
 const WINDOW = 15 * MINUTE;
 const LIMITS = { pair: 10, address: 60, email: 100 };
 
+const PROXY_HEADERS = ['cf-connecting-ip', 'x-real-ip', 'x-forwarded-for'];
+let hasHinted = false;
+/** Tells once if the limits below can't tell visitors apart. Shows header names only, never addresses. */
+function hint(c: Context<Env>, configured: string | undefined) {
+  if (hasHinted) return;
+  const present = PROXY_HEADERS.filter((name) => c.req.header(name));
+  if (configured ? c.req.header(configured) : !present.length) return;
+  hasHinted = true;
+  const found = present.join(', ') || 'none of the usual ones';
+  console.warn(
+    configured
+      ? `CLIENT_IP_HEADER is "${configured}", but requests do not carry it. Found: ${found}.`
+      : `The app is behind a proxy, so all visitors look the same. Set CLIENT_IP_HEADER. Found: ${found}.`,
+  );
+}
+
 export function clientAddress(c: Context<Env>): string {
   const header = c.get('config').CLIENT_IP_HEADER;
+  hint(c, header);
   if (header) return c.req.header(header) ?? 'unknown';
   try {
     return getConnInfo(c).remote.address ?? 'unknown';
