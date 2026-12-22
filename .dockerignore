@@ -1,0 +1,11 @@
+*
+!package.json
+!package-lock.json
+!index.html
+!vite.config.ts
+!tsconfig*.json
+!src
+!public
+!content/seed.json
+!drizzle
+!docker/start.sh

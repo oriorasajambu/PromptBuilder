@@ -1,0 +1,43 @@
+name: Demo on GitHub Pages
+on:
+  push:
+    branches: [rc]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  # A deployment that has started is finished, never cut off.
+  group: pages
+  cancel-in-progress: false
+jobs:
+  build:
+    if: github.ref == 'refs/heads/rc'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 24, cache: npm }
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build:demo
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test --project demo --project demo-phone
+        env: { DEMO_ONLY: "1" }
+      - uses: actions/upload-pages-artifact@v5
+        with: { path: dist/demo }
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v5
