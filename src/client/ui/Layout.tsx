@@ -5,6 +5,7 @@ import type { Me } from '../../shared/api';
 import { api } from '../api';
 import { useSwitchUser } from '../api/queries';
 import { clearDrafts } from '../builder/draft';
+import { clearGeneratorState } from '../generator/storage';
 import { DemoNotice } from '../demo/DemoNotice';
 import type { useTheme } from '../theme';
 import { Button, ButtonLink, IconButton } from './controls';
@@ -20,6 +21,7 @@ const LINKS = [
   { to: '/', label: 'Builder' },
   { to: '/prompts', label: 'Prompts' },
   { to: '/characters', label: 'Characters' },
+  { to: '/generator', label: 'Generator' },
 ];
 
 export function Layout({ me, theme }: { me: Me; theme: ReturnType<typeof useTheme> }) {
@@ -84,6 +86,7 @@ function AccountMenu({ me, links }: { me: Me; links: React.ReactNode }) {
     mutationFn: () => api.signOut(),
     onSuccess: () => {
       clearDrafts(me.id);
+      clearGeneratorState(me.id);
       switchUser(null);
     },
   });

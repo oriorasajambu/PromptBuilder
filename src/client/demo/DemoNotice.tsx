@@ -4,7 +4,7 @@ import { Button, ConfirmDialog } from '../ui/controls';
 
 function resetDemo() {
   // The theme is a preference, not demo data.
-  for (const key of Object.keys(localStorage)) if (/^promptbuilder:(demo|draft):/.test(key)) localStorage.removeItem(key);
+  for (const key of Object.keys(localStorage)) if (/^promptbuilder:(demo|draft|generator):/.test(key)) localStorage.removeItem(key);
   window.location.assign(import.meta.env.BASE_URL);
 }
 
