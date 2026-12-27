@@ -29,7 +29,7 @@ test('builds and saves a prompt on a phone', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'On the go' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Characters' })).toBeHidden();
   expect(await fits()).toBe(true);
-  for (const path of ['/characters', '/account']) {
+  for (const path of ['/characters', '/generator', '/account']) {
     await page.goto(path);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await fits(), path).toBe(true);

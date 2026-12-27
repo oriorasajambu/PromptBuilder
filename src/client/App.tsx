@@ -5,6 +5,7 @@ import { useAsleep, useMe } from './api/queries';
 import { AccountPage, ForgotPasswordPage, SetPasswordPage, SignInPage } from './pages/account';
 import { BuilderPage } from './pages/BuilderPage';
 import { CharactersPage } from './pages/CharactersPage';
+import { GeneratorPage } from './pages/GeneratorPage';
 import { PromptsPage } from './pages/PromptsPage';
 import { useTheme } from './theme';
 import { Button, ButtonLink, LoadFailed, Loading } from './ui/controls';
@@ -53,6 +54,7 @@ function Members({ theme }: { theme: ReturnType<typeof useTheme> }) {
         <Route path="/prompts" element={<PromptsPage me={me} />} />
         <Route path="/prompts/:id" element={<BuilderPage key={me.id} me={me} />} />
         <Route path="/characters" element={<CharactersPage />} />
+        <Route path="/generator" element={<GeneratorPage key={me.id} me={me} />} />
         <Route path="/account" element={<AccountPage me={me} />} />
         {me.role === 'admin' && (
           <>

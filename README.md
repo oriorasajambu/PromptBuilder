@@ -1,6 +1,6 @@
 # PromptBuilder
 
-Build Stable Diffusion prompts from reusable parts, then copy or save them.
+Build Stable Diffusion prompts from reusable parts, copy or save them, and generate character prompt files in bulk from templates.
 
 ## Run locally
 
