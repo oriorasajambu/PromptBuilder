@@ -3,6 +3,7 @@ import { useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams } from 'react-router';
 import type { Character, Me, SavedPrompt } from '../../shared/api';
 import { assemblePrompt, type CharacterTraits } from '../../shared/assemble';
+import { promptToTemplate } from '../../shared/generator';
 import { choosePart, fitOutfit, shuffle, type Slot, SLOTS, toggleLock } from '../../shared/selection';
 import { api, errorMessage, isRefused } from '../api';
 import { type Library, useCharacters, useLibrary, usePrompt } from '../api/queries';
@@ -10,6 +11,7 @@ import { type Draft, fromPrompt, isChanged, NEW_DRAFT, noCharacter, readDraft, t
 import { shortName, SLOT_NAMES } from '../builder/labels';
 import { Options } from '../builder/Options';
 import { CopyAndSave, PromptDetails, type SaveState } from '../builder/PromptPanel';
+import type { GeneratorRouteState } from '../generator/storage';
 import { Button, ButtonLink, Field, IconButton, LoadFailed, Loading, Select } from '../ui/controls';
 import { Icon } from '../ui/Icon';
 import { Page } from '../ui/Layout';
@@ -149,6 +151,22 @@ function Builder({ me, library, characters, saved }: { me: Me; library: Library;
       action={isWide ? undefined : lockButton(slot, 'border border-control')}
     />
   );
+  const sendToGenerator = () => {
+    const templatePrompt = promptToTemplate({
+      mode: draft.customText === null ? 'auto' : 'custom',
+      customText: draft.customText,
+      character,
+      parts,
+      extraTags: draft.extraTags,
+    });
+    const routeState: GeneratorRouteState = {
+      addTemplate: {
+        name: draft.title.trim() || suggestedTitle,
+        prompt: templatePrompt,
+      },
+    };
+    void navigate('/generator', { state: routeState });
+  };
   const details = (
     <PromptDetails
       draft={draft}
@@ -159,6 +177,7 @@ function Builder({ me, library, characters, saved }: { me: Me; library: Library;
       isNew={!saved}
       onChange={(changes) => change({ ...draft, ...changes })}
       onDiscard={() => change(original)}
+      onUseInGenerator={sendToGenerator}
     />
   );
   const title = <title>{`${saved ? saved.title : 'Builder'} · PromptBuilder`}</title>;

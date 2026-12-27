@@ -19,6 +19,7 @@ export interface PanelProps {
   isNew: boolean;
   onChange: (changes: Partial<Draft>) => void;
   onDiscard: () => void;
+  onUseInGenerator?: () => void;
 }
 
 export function CopyAndSave({ text, saveLabel, copyLabel, save }: { text: string; saveLabel: string; copyLabel: string; save: SaveState }) {
@@ -62,7 +63,7 @@ export interface SaveState {
   error: string | null;
 }
 
-export function PromptDetails({ draft, prompt, size, suggestedTitle, changed, isNew, onChange, onDiscard }: PanelProps) {
+export function PromptDetails({ draft, prompt, size, suggestedTitle, changed, isNew, onChange, onDiscard, onUseInGenerator }: PanelProps) {
   const tokenizer = useTokenizer();
   const [asking, setAsking] = useState<'automatic' | 'discard' | null>(null);
   const isCustom = draft.customText !== null;
@@ -136,6 +137,11 @@ export function PromptDetails({ draft, prompt, size, suggestedTitle, changed, is
         {!isCustom && (
           <button type="button" className="min-h-11 cursor-pointer text-[15px] font-medium text-accent" onClick={() => onChange({ customText: prompt.text })}>
             Edit text by hand
+          </button>
+        )}
+        {onUseInGenerator && (
+          <button type="button" className="min-h-11 cursor-pointer text-[15px] font-medium text-accent" onClick={onUseInGenerator}>
+            Use in generator
           </button>
         )}
         {changed && (

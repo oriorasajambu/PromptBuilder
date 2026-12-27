@@ -1,6 +1,8 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { afterAll, beforeAll, expect, it, vi } from 'vitest';
+import { bootstrapAdmin } from '../../src/server/auth';
 import { createViews, VIEW_NAMES } from '../../src/server/views';
-import { startServer, type TestServer, type Visitor } from '../support/api';
+import { startServer, type TestServer, tokenOf, type Visitor } from '../support/api';
 
 let server: TestServer;
 let admin: Visitor;
@@ -46,6 +48,35 @@ it('shows data with names instead of ids', async () => {
   ]);
   expect(await server.query('SELECT COUNT(*) AS all_images, SUM(background IS NULL) + 0 AS spare FROM audit_images')).toMatchObject([{ all_images: 126 }]);
   expect(await server.query('SELECT COUNT(*) AS n FROM audit_sessions WHERE is_open')).toEqual([{ n: 2 }]);
+});
+
+it('runs every query in the guides', async () => {
+  const guides = ['docs/deploy.md', 'docs/database.md'].map((file) => readFileSync(file, 'utf8').replaceAll('\r\n', '\n')).join('\n');
+  const queries = [...guides.matchAll(/```sql\n([\s\S]*?)```/g)].map((m) => m[1]!.trim());
+  expect(queries.length).toBeGreaterThan(20);
+  // Changes are tried out in a transaction that is taken back.
+  const connection = await server.database.pool.getConnection();
+  try {
+    await connection.beginTransaction();
+    for (const query of queries) await expect(connection.query(query), query).resolves.toBeDefined();
+  } finally {
+    await connection.rollback();
+    connection.release();
+  }
+  const run = (start: string) => server.query(queries.find((q) => q.startsWith(start))!);
+  expect(await run('SELECT table_name FROM information_schema.views')).toHaveLength(6);
+  expect(await run('SELECT id, FROM_UNIXTIME')).toHaveLength(readdirSync('drizzle').filter((file) => file.endsWith('.sql')).length);
+  expect(await run('SELECT group_title, title FROM audit_content')).toEqual([{ group_title: 'Arcade', title: 'Night — Neon & Retro' }]);
+});
+
+it('lets the only admin back in after the emergency query', async () => {
+  const config = { ...server.config, BOOTSTRAP_ADMIN_EMAIL: 'boss@example.com' };
+  expect(await bootstrapAdmin(server.db, config)).toBeNull();
+  await server.query("UPDATE users SET password_hash = NULL WHERE email = 'boss@example.com'");
+  const link = (await bootstrapAdmin(server.db, config))!;
+  const person = server.visitor();
+  const reply = await person.post('/auth/set-password', { token: tokenOf(link), password: 'a brand new password' });
+  expect(reply).toMatchObject({ status: 200, body: { email: 'boss@example.com', role: 'admin' } });
 });
 
 it('never shows secrets', async () => {
